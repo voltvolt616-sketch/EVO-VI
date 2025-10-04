@@ -1,16 +1,16 @@
 import React, { useState, useCallback, useRef } from 'react';
 import type { UploadedFile } from '../types';
-import { UploadIcon } from './icons';
+import { UploadIcon, ClearIcon } from './icons';
 
 interface ImageUploaderProps {
   label: string;
+  step: number;
   onFileChange: (file: UploadedFile | null) => void;
   id: string;
 }
 
-const ImageUploader: React.FC<ImageUploaderProps> = ({ label, onFileChange, id }) => {
+const ImageUploader: React.FC<ImageUploaderProps> = ({ label, step, onFileChange, id }) => {
   const [preview, setPreview] = useState<string | null>(null);
-  const [fileName, setFileName] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
@@ -20,27 +20,36 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({ label, onFileChange, id }
       reader.onloadend = () => {
         const base64String = reader.result as string;
         setPreview(base64String);
-        setFileName(file.name);
         onFileChange({ file, base64: base64String });
       };
       reader.readAsDataURL(file);
-    } else {
-      setPreview(null);
-      setFileName(null);
-      onFileChange(null);
     }
   }, [onFileChange]);
+  
+  const handleRemove = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setPreview(null);
+    if(fileInputRef.current) {
+        fileInputRef.current.value = "";
+    }
+    onFileChange(null);
+  }
 
   const handleClick = () => {
-    fileInputRef.current?.click();
+    if (!preview) {
+      fileInputRef.current?.click();
+    }
   };
 
   return (
     <div className="w-full">
-      <label htmlFor={id} className="block text-lg font-medium text-green-300 mb-2 font-mono">{label}</label>
+      <div className="flex items-center mb-2">
+        <div className="flex items-center justify-center w-6 h-6 mr-3 text-black bg-green-400 rounded-full text-sm font-bold">{step}</div>
+        <label htmlFor={id} className="block text-md font-medium text-green-300 font-tech-mono">{label}</label>
+      </div>
       <div
         onClick={handleClick}
-        className="relative flex justify-center items-center w-full h-48 bg-gray-900 border-2 border-dashed border-green-500 rounded-lg cursor-pointer hover:bg-gray-800 hover:border-green-400 transition-all duration-300 group"
+        className={`relative flex justify-center items-center w-full h-32 rounded-lg cursor-pointer bg-black/20 border-2 border-dashed  hover:border-green-400 transition-all duration-300 group ${preview ? 'border-green-500' : 'border-green-500/30'}`}
       >
         <input
           id={id}
@@ -53,14 +62,18 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({ label, onFileChange, id }
         {preview ? (
           <>
             <img src={preview} alt="Preview" className="h-full w-full object-contain rounded-lg p-1" />
-            <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                <p className="text-white text-sm break-all p-2 text-center">{fileName}</p>
-            </div>
+            <button 
+              onClick={handleRemove}
+              className="absolute top-2 right-2 p-1 bg-black/50 text-white rounded-full hover:bg-black/80 transition-all"
+              aria-label="Remove image"
+            >
+                <ClearIcon className="w-5 h-5" />
+            </button>
           </>
         ) : (
           <div className="text-center text-gray-400 group-hover:text-green-300">
-            <UploadIcon className="mx-auto h-12 w-12" />
-            <p className="mt-2 text-sm">Click to upload</p>
+            <UploadIcon className="mx-auto h-8 w-8" />
+            <p className="mt-1 text-xs">Click to upload</p>
           </div>
         )}
       </div>
